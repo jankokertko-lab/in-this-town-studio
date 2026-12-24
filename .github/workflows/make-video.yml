@@ -1,0 +1,91 @@
+name: Make video
+run-name: "🎬 ${{ inputs.title || 'New story' }} (${{ inputs.mode }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "The story"
+        required: true
+        type: string
+      title:
+        description: "Title (optional)"
+        required: false
+        type: string
+        default: ""
+      mode:
+        description: "animated = Higgsfield clips, stills = pan & zoom pictures, test = free placeholders"
+        type: choice
+        options: [animated, stills, test]
+        default: animated
+      voice:
+        description: "auto, free, or eleven:<voice id>"
+        type: string
+        default: auto
+      language:
+        description: "auto or a code like en-US, sk-SK"
+        type: string
+        default: auto
+      polish:
+        description: "Let the AI tighten the story"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          pipx install edge-tts
+          [ -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ] || (sudo apt-get update -q && sudo apt-get install -yq fonts-dejavu-core)
+
+      - name: Make the video
+        # Inputs go in through env vars, never pasted into the script, so a story can't run commands.
+        env:
+          STORY: ${{ inputs.story }}
+          TITLE: ${{ inputs.title }}
+          MODE: ${{ inputs.mode }}
+          VOICE: ${{ inputs.voice }}
+          LANGUAGE: ${{ inputs.language }}
+          POLISH: ${{ inputs.polish }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          HF_API_KEY_ID: ${{ secrets.HF_API_KEY_ID }}
+          HF_API_KEY_SECRET: ${{ secrets.HF_API_KEY_SECRET }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          # Optional tuning from Settings → Secrets and variables → Actions → Variables
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+          HF_IMAGE_MODEL: ${{ vars.HF_IMAGE_MODEL }}
+          HF_VIDEO_MODEL: ${{ vars.HF_VIDEO_MODEL }}
+          HF_VIDEO_RESOLUTION: ${{ vars.HF_VIDEO_RESOLUTION }}
+          MUSIC_VOLUME: ${{ vars.MUSIC_VOLUME }}
+          STYLE_REFERENCE_URL: ${{ vars.STYLE_REFERENCE_URL }}
+        run: node pipeline/make-video.js
+
+      - name: Keep a copy (7 days)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: |
+            out/**/*.mp4
+            out/**/script.json
+            !out/**/seg-*.mp4
+            !out/**/clip-*.mp4
+          retention-days: 7
+          if-no-files-found: ignore
