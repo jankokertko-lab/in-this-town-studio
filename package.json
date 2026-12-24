@@ -1,0 +1,20 @@
+{
+  "name": "in-this-town-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Type a story on your phone, get a narrated animated short in your Gmail.",
+  "type": "module",
+  "scripts": {
+    "make": "node pipeline/make-video.js",
+    "test-run": "node pipeline/make-video.js --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "nodemailer": "^11.1.0"
+  }
+}
