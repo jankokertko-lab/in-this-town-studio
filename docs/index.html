@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1640">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<title>In This Town — Story Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b1640'/%3E%3Ccircle cx='44' cy='18' r='8' fill='%23ffe7b0'/%3E%3Crect x='10' y='30' width='12' height='26' fill='%233a2f7a'/%3E%3Crect x='24' y='22' width='14' height='34' fill='%234a3c99'/%3E%3Crect x='40' y='34' width='14' height='22' fill='%233a2f7a'/%3E%3Crect x='28' y='28' width='4' height='4' fill='%23ffc46b'/%3E%3Crect x='14' y='36' width='4' height='4' fill='%23ffc46b'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --night: #1b1640;
+    --night-2: #251d58;
+    --card: #2d2468;
+    --line: #463a96;
+    --text: #f6f0ff;
+    --muted: #b7acdf;
+    --glow: #ffc46b;
+    --hot: #ff6f7d;
+    --ok: #6fe3a8;
+    --bad: #ff7a7a;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: radial-gradient(1200px 600px at 80% -10%, #4b3aa8 0%, transparent 60%),
+                linear-gradient(180deg, var(--night) 0%, #120e2c 100%);
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 18px 16px 48px; }
+
+  header { display: flex; align-items: center; gap: 12px; margin: 6px 0 18px; }
+  .moon { width: 42px; height: 42px; border-radius: 50%; flex: none;
+          background: radial-gradient(circle at 35% 35%, #fff6d8, #ffd88a 70%);
+          box-shadow: 0 0 28px #ffd88a88; position: relative; }
+  .moon::after { content: ""; position: absolute; inset: 0 0 0 12px; border-radius: 50%;
+                 background: var(--night); transform: translate(6px,-4px); opacity: .55; }
+  h1 { font-size: 1.35rem; margin: 0; letter-spacing: .2px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+  .gear { margin-left: auto; background: none; border: 1px solid var(--line); color: var(--muted);
+          border-radius: 12px; padding: 8px 10px; font-size: 1.1rem; cursor: pointer; }
+
+  .card { background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line);
+          border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+          box-shadow: 0 10px 30px #0006; }
+  .card h2 { font-size: 1rem; margin: 0 0 10px; color: var(--glow); font-weight: 700; }
+
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 12px 0 6px; }
+  input, textarea, select {
+    width: 100%; font: inherit; color: var(--text); background: #1a1540;
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--glow); box-shadow: 0 0 0 3px #ffc46b33; }
+  textarea { min-height: 220px; resize: vertical; line-height: 1.45; font-size: 1.02rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .count { float: right; font-size: .78rem; color: var(--muted); }
+
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mode { position: relative; }
+  .mode input { position: absolute; opacity: 0; pointer-events: none; }
+  .mode span { display: block; text-align: center; padding: 10px 6px; border-radius: 12px;
+               border: 1px solid var(--line); background: #1a1540; font-size: .88rem; cursor: pointer; }
+  .mode small { display: block; color: var(--muted); font-size: .7rem; margin-top: 2px; }
+  .mode input:checked + span { border-color: var(--glow); background: #3a2d7c; box-shadow: 0 0 0 2px #ffc46b44 inset; }
+
+  .switch { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: .9rem; }
+  .switch input { width: 20px; height: 20px; accent-color: var(--glow); }
+
+  .go { width: 100%; margin-top: 16px; border: 0; border-radius: 16px; padding: 16px;
+        font: inherit; font-weight: 800; font-size: 1.08rem; color: #2a1606; cursor: pointer;
+        background: linear-gradient(90deg, #ffb35c, #ff6f7d); box-shadow: 0 8px 24px #ff6f7d55; }
+  .go:disabled { opacity: .55; cursor: default; }
+  .btn2 { border: 1px solid var(--line); background: #1a1540; color: var(--text); border-radius: 12px;
+          padding: 10px 14px; font: inherit; cursor: pointer; }
+
+  .toast { margin-top: 12px; padding: 12px; border-radius: 12px; font-size: .9rem; display: none; }
+  .toast.ok { display: block; background: #1f4a3a; border: 1px solid #2f7a5c; }
+  .toast.err { display: block; background: #4a1f2a; border: 1px solid #7a2f45; }
+
+  .runs { list-style: none; margin: 0; padding: 0; }
+  .runs li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #ffffff12; }
+  .runs li:first-child { border-top: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--muted); }
+  .dot.run { background: var(--glow); animation: pulse 1.2s infinite; }
+  .dot.ok { background: var(--ok); }
+  .dot.bad { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .runs .t { flex: 1; min-width: 0; }
+  .runs .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .runs .t small { color: var(--muted); }
+  .runs a { color: var(--glow); font-size: .85rem; text-decoration: none; }
+  .empty { color: var(--muted); font-size: .9rem; }
+
+  dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--night-2);
+           color: var(--text); width: min(560px, 94vw); padding: 18px; }
+  dialog::backdrop { background: #0009; backdrop-filter: blur(3px); }
+  dialog h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  dialog ol { padding-left: 18px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+  dialog a { color: var(--glow); }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="moon" aria-hidden="true"></div>
+    <div>
+      <h1>In This Town</h1>
+      <p>Write a story. Get a video in your inbox.</p>
+    </div>
+    <button class="gear" id="openSettings" aria-label="Settings">⚙️</button>
+  </header>
+
+  <form class="card" id="storyForm" autocomplete="off">
+    <h2>Your story</h2>
+    <label for="title">Title <span class="hint">(optional)</span></label>
+    <input id="title" maxlength="80" placeholder="In this town, everyone sleeps outside">
+
+    <label for="story">Story <span class="count" id="count">0</span></label>
+    <textarea id="story" required placeholder="In this town, nobody is allowed to sleep inside their house. Every night at 9 pm, the whole town carries their beds into the street…"></textarea>
+    <div class="hint">Write it like you'd tell it. The studio splits it into scenes, draws them, voices them and edits the short.</div>
+
+    <label>Video type</label>
+    <div class="modes">
+      <label class="mode"><input type="radio" name="mode" value="animated" checked><span>🎬 Animated<small>Higgsfield clips</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="stills"><span>🖼️ Stills<small>cheaper, pan &amp; zoom</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="test"><span>🧪 Test<small>free, placeholders</small></span></label>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="language">Language</label>
+        <select id="language">
+          <option value="auto">Same as story</option>
+          <option value="en-US">English</option>
+          <option value="sk-SK">Slovenčina</option>
+          <option value="cs-CZ">Čeština</option>
+          <option value="de-DE">Deutsch</option>
+          <option value="es-ES">Español</option>
+        </select>
+      </div>
+      <div>
+        <label for="voice">Narrator voice</label>
+        <select id="voice">
+          <option value="auto">Default</option>
+          <option value="eleven:nPczCjzI2devNBz1zQrb">Brian (deep, ElevenLabs)</option>
+          <option value="eleven:JBFqnCBsd6RMkjVDRZzb">George (warm, ElevenLabs)</option>
+          <option value="eleven:pNInz6obpgDQGcFmaJgB">Adam (ElevenLabs)</option>
+          <option value="eleven:21m00Tcm4TlvDq8ikWAM">Rachel (ElevenLabs)</option>
+          <option value="free">Free voice (no ElevenLabs)</option>
+          <option value="custom">Custom ElevenLabs ID…</option>
+        </select>
+      </div>
+    </div>
+    <input id="customVoice" placeholder="ElevenLabs voice ID" style="display:none;margin-top:8px">
+
+    <label class="switch"><input type="checkbox" id="polish" checked> Let the AI tighten my story for short-form (keeps the plot)</label>
+
+    <button class="go" id="go" type="submit">✨ Make my video</button>
+    <div class="toast" id="toast"></div>
+  </form>
+
+  <section class="card">
+    <h2 style="display:flex;align-items:center">Recent videos
+      <button class="btn2" id="refresh" style="margin-left:auto;padding:6px 10px;font-size:.8rem">↻ Refresh</button></h2>
+    <ul class="runs" id="runs"><li class="empty">Connect your GitHub in ⚙️ to see your videos.</li></ul>
+  </section>
+</div>
+
+<dialog id="settings">
+  <form method="dialog" id="settingsForm">
+    <h2>⚙️ Connect to GitHub</h2>
+    <p class="hint">One-time setup on each phone. Saved only in this browser.</p>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → New fine-grained token</a>.</li>
+      <li>Repository access: <b>Only select repositories</b> → this studio repo.</li>
+      <li>Permissions → Repository → <b>Actions: Read and write</b>. Generate and paste below.</li>
+    </ol>
+    <div class="row">
+      <div><label for="owner">GitHub user</label><input id="owner" placeholder="your-name" autocapitalize="off"></div>
+      <div><label for="repo">Repository</label><input id="repo" placeholder="in-this-town-studio" autocapitalize="off"></div>
+    </div>
+    <label for="token">Token</label>
+    <input id="token" type="password" placeholder="github_pat_…" autocapitalize="off">
+    <div class="actions">
+      <button class="btn2" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn2" id="saveSettings" value="save" style="border-color:var(--glow)">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const WORKFLOW = "make-video.yml";
+  const KEY = "itt-studio";
+
+  // ---- settings (stored only in this browser) ----
+  function guessRepo() {
+    const host = location.hostname;
+    if (host.endsWith(".github.io")) {
+      const owner = host.replace(".github.io", "");
+      const repo = location.pathname.split("/").filter(Boolean)[0] || `${owner}.github.io`;
+      return { owner, repo };
+    }
+    return { owner: "", repo: "" };
+  }
+  function load() {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    const g = guessRepo();
+    return { owner: saved.owner || g.owner, repo: saved.repo || g.repo, token: saved.token || "" };
+  }
+  let cfg = load();
+  const ready = () => cfg.owner && cfg.repo && cfg.token;
+
+  function openSettings() {
+    $("owner").value = cfg.owner; $("repo").value = cfg.repo; $("token").value = cfg.token;
+    $("settings").showModal();
+  }
+  $("openSettings").onclick = openSettings;
+  $("settings").addEventListener("close", () => {
+    if ($("settings").returnValue !== "save") return;
+    cfg = { owner: $("owner").value.trim(), repo: $("repo").value.trim(), token: $("token").value.trim() };
+    localStorage.setItem(KEY, JSON.stringify(cfg));
+    refreshRuns();
+  });
+
+  // ---- draft autosave so nothing is lost if the phone locks ----
+  const DRAFT = KEY + "-draft";
+  const draft = JSON.parse(localStorage.getItem(DRAFT) || "{}");
+  $("story").value = draft.story || ""; $("title").value = draft.title || "";
+  const saveDraft = () => localStorage.setItem(DRAFT, JSON.stringify({ story: $("story").value, title: $("title").value }));
+  const updateCount = () => { const w = $("story").value.trim().split(/\s+/).filter(Boolean).length; $("count").textContent = `${w} words · ~${Math.max(1, Math.round(w / 2.6))}s`; };
+  $("story").addEventListener("input", () => { saveDraft(); updateCount(); });
+  $("title").addEventListener("input", saveDraft);
+  updateCount();
+
+  $("voice").onchange = () => { $("customVoice").style.display = $("voice").value === "custom" ? "block" : "none"; };
+
+  // ---- GitHub API ----
+  async function gh(path, opts = {}) {
+    const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${path}`, {
+      ...opts,
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${cfg.token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(opts.body ? { "Content-Type": "application/json" } : {}),
+      },
+    });
+    if (!res.ok) {
+      let msg = `${res.status}`;
+      try { msg += " " + (await res.json()).message; } catch {}
+      if (res.status === 401) msg = "Token rejected — check it in ⚙️";
+      if (res.status === 404) msg = "Repo or workflow not found — check user/repo in ⚙️ and that the token can see this repo";
+      if (res.status === 403) msg = "Token lacks permission — it needs Actions: Read and write";
+      throw new Error(msg);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+
+  function toast(kind, text) { const t = $("toast"); t.className = "toast " + kind; t.textContent = text; }
+
+  $("storyForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!ready()) { openSettings(); return; }
+    const story = $("story").value.trim();
+    if (story.split(/\s+/).length < 15) { toast("err", "Write a bit more — at least a few sentences."); return; }
+    let voice = $("voice").value;
+    if (voice === "custom") {
+      const id = $("customVoice").value.trim();
+      if (!id) { toast("err", "Paste an ElevenLabs voice ID."); return; }
+      voice = "eleven:" + id;
+    }
+    const title = $("title").value.trim() || story.split(/[.!?\n]/)[0].slice(0, 70);
+    $("go").disabled = true; $("go").textContent = "Sending…";
+    try {
+      const repo = await gh("");
+      await gh(`/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: "POST",
+        body: JSON.stringify({
+          ref: repo.default_branch,
+          inputs: {
+            story, title,
+            mode: document.querySelector("input[name=mode]:checked").value,
+            voice, language: $("language").value,
+            polish: $("polish").checked ? "true" : "false",
+          },
+        }),
+      });
+      toast("ok", "🎬 On it! Your video will land in your Gmail in about 5–20 minutes. You can close this page.");
+      localStorage.removeItem(DRAFT);
+      $("story").value = ""; $("title").value = ""; updateCount();
+      setTimeout(refreshRuns, 3000);
+    } catch (err) {
+      toast("err", "Couldn't start: " + err.message);
+    } finally {
+      $("go").disabled = false; $("go").textContent = "✨ Make my video";
+    }
+  });
+
+  // ---- recent runs ----
+  const ago = (iso) => {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 60) return "just now"; if (s < 3600) return `${Math.round(s / 60)} min ago`;
+    if (s < 86400) return `${Math.round(s / 3600)} h ago`; return new Date(iso).toLocaleDateString();
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function refreshRuns() {
+    const list = $("runs");
+    if (!ready()) return;
+    try {
+      const data = await gh(`/actions/workflows/${WORKFLOW}/runs?per_page=8`);
+      if (!data.workflow_runs.length) { list.innerHTML = `<li class="empty">No videos yet. Write your first story above!</li>`; return; }
+      list.innerHTML = data.workflow_runs.map((r) => {
+        let dot = "run", label = "Making… 🎨";
+        if (r.status === "queued") label = "Waiting in line…";
+        if (r.status === "completed") {
+          if (r.conclusion === "success") { dot = "ok"; label = "Sent to your Gmail ✉️"; }
+          else { dot = "bad"; label = r.conclusion === "cancelled" ? "Cancelled" : "Failed — check your Gmail for details"; }
+        }
+        return `<li><span class="dot ${dot}"></span><div class="t"><b>${esc(r.display_title)}</b><small>${label} · ${ago(r.created_at)}</small></div><a href="${esc(r.html_url)}" target="_blank" rel="noopener">Details</a></li>`;
+      }).join("");
+    } catch (err) {
+      list.innerHTML = `<li class="empty">${esc(err.message)}</li>`;
+    }
+  }
+  $("refresh").onclick = refreshRuns;
+  refreshRuns();
+  setInterval(() => { if (!document.hidden) refreshRuns(); }, 20000);
+  if (!ready()) setTimeout(openSettings, 400);
+})();
+</script>
+</body>
+</html>
