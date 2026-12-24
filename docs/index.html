@@ -128,40 +128,40 @@
     <div class="hint">Write it like you'd tell it. The studio splits it into scenes, draws them, voices them and edits the short.</div>
 
     <label>Video type</label>
-    <div class="modes">
-      <label class="mode"><input type="radio" name="mode" value="animated" checked><span>🎬 Animated<small>Higgsfield clips</small></span></label>
-      <label class="mode"><input type="radio" name="mode" value="stills"><span>🖼️ Stills<small>cheaper, pan &amp; zoom</small></span></label>
-      <label class="mode"><input type="radio" name="mode" value="test"><span>🧪 Test<small>free, placeholders</small></span></label>
+    <div class="modes" style="grid-template-columns:1fr 1fr">
+      <label class="mode"><input type="radio" name="mode" value="animated" checked><span>🎬 Animated<small>moving scenes · ~130 credits</small></span></label>
+      <label class="mode"><input type="radio" name="mode" value="stills"><span>🖼️ Pictures<small>storybook stills · cheaper</small></span></label>
     </div>
 
     <div class="row">
       <div>
-        <label for="language">Language</label>
-        <select id="language">
-          <option value="auto">Same as story</option>
-          <option value="en-US">English</option>
-          <option value="sk-SK">Slovenčina</option>
-          <option value="cs-CZ">Čeština</option>
-          <option value="de-DE">Deutsch</option>
-          <option value="es-ES">Español</option>
+        <label for="length">Length</label>
+        <select id="length">
+          <option value="30">30 seconds</option>
+          <option value="60" selected>1 minute</option>
+          <option value="90">1.5 minutes</option>
         </select>
       </div>
       <div>
-        <label for="voice">Narrator voice</label>
-        <select id="voice">
-          <option value="auto">Default</option>
-          <option value="eleven:nPczCjzI2devNBz1zQrb">Brian (deep, ElevenLabs)</option>
-          <option value="eleven:JBFqnCBsd6RMkjVDRZzb">George (warm, ElevenLabs)</option>
-          <option value="eleven:pNInz6obpgDQGcFmaJgB">Adam (ElevenLabs)</option>
-          <option value="eleven:21m00Tcm4TlvDq8ikWAM">Rachel (ElevenLabs)</option>
-          <option value="free">Free voice (no ElevenLabs)</option>
-          <option value="custom">Custom ElevenLabs ID…</option>
+        <label for="language">Language</label>
+        <select id="language">
+          <option value="auto">Same as story</option>
+          <option value="English">English</option>
+          <option value="Slovak">Slovenčina</option>
+          <option value="Czech">Čeština</option>
+          <option value="German">Deutsch</option>
+          <option value="Spanish">Español</option>
         </select>
       </div>
     </div>
-    <input id="customVoice" placeholder="ElevenLabs voice ID" style="display:none;margin-top:8px">
+    <label for="voice">Narrator voice</label>
+    <select id="voice">
+      <option value="auto">Calm, deep storyteller (default)</option>
+      <option value="female">Calm, soft female storyteller</option>
+      <option value="same">Same voice as my last video</option>
+    </select>
 
-    <label class="switch"><input type="checkbox" id="polish" checked> Let the AI tighten my story for short-form (keeps the plot)</label>
+    <label class="switch"><input type="checkbox" id="polish" checked> Let Claude tighten my story for short-form (keeps the plot)</label>
 
     <button class="go" id="go" type="submit">✨ Make my video</button>
     <div class="toast" id="toast"></div>
@@ -181,7 +181,7 @@
     <ol>
       <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → New fine-grained token</a>.</li>
       <li>Repository access: <b>Only select repositories</b> → this studio repo.</li>
-      <li>Permissions → Repository → <b>Actions: Read and write</b>. Generate and paste below.</li>
+      <li>Permissions → Repository → <b>Issues: Read and write</b>. Generate and paste below.</li>
     </ol>
     <div class="row">
       <div><label for="owner">GitHub user</label><input id="owner" placeholder="your-name" autocapitalize="off"></div>
@@ -199,7 +199,7 @@
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const WORKFLOW = "make-video.yml";
+  const TAG = "[story]";
   const KEY = "itt-studio";
 
   // ---- settings (stored only in this browser) ----
@@ -242,8 +242,6 @@
   $("title").addEventListener("input", saveDraft);
   updateCount();
 
-  $("voice").onchange = () => { $("customVoice").style.display = $("voice").value === "custom" ? "block" : "none"; };
-
   // ---- GitHub API ----
   async function gh(path, opts = {}) {
     const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${path}`, {
@@ -260,7 +258,8 @@
       try { msg += " " + (await res.json()).message; } catch {}
       if (res.status === 401) msg = "Token rejected — check it in ⚙️";
       if (res.status === 404) msg = "Repo or workflow not found — check user/repo in ⚙️ and that the token can see this repo";
-      if (res.status === 403) msg = "Token lacks permission — it needs Actions: Read and write";
+      if (res.status === 403) msg = "Token lacks permission — it needs Issues: Read and write";
+      if (res.status === 410) msg = "Issues are turned off for this repo — turn them on in repo Settings → General → Features";
       throw new Error(msg);
     }
     return res.status === 204 ? null : res.json();
@@ -273,29 +272,24 @@
     if (!ready()) { openSettings(); return; }
     const story = $("story").value.trim();
     if (story.split(/\s+/).length < 15) { toast("err", "Write a bit more — at least a few sentences."); return; }
-    let voice = $("voice").value;
-    if (voice === "custom") {
-      const id = $("customVoice").value.trim();
-      if (!id) { toast("err", "Paste an ElevenLabs voice ID."); return; }
-      voice = "eleven:" + id;
-    }
-    const title = $("title").value.trim() || story.split(/[.!?\n]/)[0].slice(0, 70);
+    const title = ($("title").value.trim() || story.split(/[.!?\n]/)[0]).slice(0, 80);
+    const mode = document.querySelector("input[name=mode]:checked").value;
+    // Settings travel in a hidden block at the top of the issue; the cloud studio reads them.
+    const body = [
+      "<!-- story-studio v1",
+      `mode: ${mode}`,
+      `length: ${$("length").value}`,
+      `language: ${$("language").value}`,
+      `voice: ${$("voice").value}`,
+      `polish: ${$("polish").checked ? "yes" : "no"}`,
+      "-->",
+      "",
+      story,
+    ].join("\n");
     $("go").disabled = true; $("go").textContent = "Sending…";
     try {
-      const repo = await gh("");
-      await gh(`/actions/workflows/${WORKFLOW}/dispatches`, {
-        method: "POST",
-        body: JSON.stringify({
-          ref: repo.default_branch,
-          inputs: {
-            story, title,
-            mode: document.querySelector("input[name=mode]:checked").value,
-            voice, language: $("language").value,
-            polish: $("polish").checked ? "true" : "false",
-          },
-        }),
-      });
-      toast("ok", "🎬 On it! Your video will land in your Gmail in about 5–20 minutes. You can close this page.");
+      await gh(`/issues`, { method: "POST", body: JSON.stringify({ title: `${TAG} ${title}`, body }) });
+      toast("ok", "🎬 Sent to the studio! Claude is making it now — the video lands in your Gmail in about 15–40 minutes. You can close this page.");
       localStorage.removeItem(DRAFT);
       $("story").value = ""; $("title").value = ""; updateCount();
       setTimeout(refreshRuns, 3000);
@@ -318,16 +312,15 @@
     const list = $("runs");
     if (!ready()) return;
     try {
-      const data = await gh(`/actions/workflows/${WORKFLOW}/runs?per_page=8`);
-      if (!data.workflow_runs.length) { list.innerHTML = `<li class="empty">No videos yet. Write your first story above!</li>`; return; }
-      list.innerHTML = data.workflow_runs.map((r) => {
-        let dot = "run", label = "Making… 🎨";
-        if (r.status === "queued") label = "Waiting in line…";
-        if (r.status === "completed") {
-          if (r.conclusion === "success") { dot = "ok"; label = "Sent to your Gmail ✉️"; }
-          else { dot = "bad"; label = r.conclusion === "cancelled" ? "Cancelled" : "Failed — check your Gmail for details"; }
-        }
-        return `<li><span class="dot ${dot}"></span><div class="t"><b>${esc(r.display_title)}</b><small>${label} · ${ago(r.created_at)}</small></div><a href="${esc(r.html_url)}" target="_blank" rel="noopener">Details</a></li>`;
+      const issues = (await gh(`/issues?state=all&creator=${encodeURIComponent(cfg.owner)}&per_page=30`))
+        .filter((i) => !i.pull_request && i.title.startsWith(TAG)).slice(0, 8);
+      if (!issues.length) { list.innerHTML = `<li class="empty">No videos yet. Write your first story above!</li>`; return; }
+      list.innerHTML = issues.map((i) => {
+        const failed = (i.labels || []).some((l) => l.name === "failed");
+        let dot = "run", label = "In the studio… 🎨";
+        if (i.state === "closed") { dot = failed ? "bad" : "ok"; label = failed ? "Failed — see your Gmail" : "Sent to your Gmail ✉️"; }
+        else if (i.comments > 0) label = "Making it… 🎬";
+        return `<li><span class="dot ${dot}"></span><div class="t"><b>${esc(i.title.slice(TAG.length).trim())}</b><small>${label} · ${ago(i.created_at)}</small></div><a href="${esc(i.html_url)}" target="_blank" rel="noopener">Details</a></li>`;
       }).join("");
     } catch (err) {
       list.innerHTML = `<li class="empty">${esc(err.message)}</li>`;
